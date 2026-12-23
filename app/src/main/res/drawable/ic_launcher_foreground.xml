@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Vault ring -->
+    <path
+        android:strokeColor="#38E1FF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M54,20 a34,34 0 1,1 -0.01,0" />
+    <path
+        android:strokeColor="#8B5CFF"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M54,20 a34,34 0 0,1 24,10" />
+    <!-- Download arrow -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,38 L54,64 M42,54 L54,66 L66,54"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Tray -->
+    <path
+        android:fillColor="#38E1FF"
+        android:pathData="M38,74 h32 v6 h-32 z" />
+</vector>

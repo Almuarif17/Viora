@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:canRequestFilterKeyEvents="false"
+    android:canRequestTouchExplorationMode="false"
+    android:description="@string/accessibility_description"
+    android:packageNames="com.google.android.youtube,com.vanced.android.youtube,com.facebook.katana,com.facebook.orca,com.instagram.android,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.twitter.android,com.soundcloud.android,com.vimeo,com.reddit.frontpage,com.snapchat.android,com.pinterest,com.whatsapp,com.telegram.android,com.android.chrome,org.mozilla.firefox,com.sec.android.app.sbrowser,com.microsoft.emmx" />

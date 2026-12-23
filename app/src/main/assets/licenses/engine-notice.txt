@@ -1,0 +1,4 @@
+This experimental build uses youtubedl-android 0.18.1 and its FFmpeg module.
+Source: https://github.com/JunkFood02/youtubedl-android
+yt-dlp: https://github.com/yt-dlp/yt-dlp
+Consult upstream source and notices for complete corresponding source and component licensing before distribution.

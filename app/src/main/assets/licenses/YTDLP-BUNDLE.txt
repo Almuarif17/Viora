@@ -1,0 +1,5 @@
+Bundled yt-dlp 2026.12.12 platform-independent zipapp.
+Source and release: https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.12
+SHA-256: 64dc23fcd1838b1c085d20b4e60c63add7d8847f93348f58f28dc91ddf9a07cf
+Verified against the SHA2-256SUMS release asset. Upstream yt-dlp is distributed under the Unlicense; see upstream for bundled and optional dependency licenses.
+youtubedl-android wrapper 0.18.1 is GPL-3.0; source: https://github.com/JunkFood02/youtubedl-android

@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">SnapVault</string>
+    <string name="app_tagline">Your media. Beautifully organized.</string>
+
+    <string name="accessibility_label">SnapVault bubble</string>
+    <string name="accessibility_description">SnapVault shows an optional floating shortcut over other apps. Tap it to open SnapVault and paste a shared link. This shortcut does not read screen content or automatically detect videos.</string>
+
+    <string name="channel_downloads">Downloads</string>
+    <string name="channel_downloads_desc">Download progress and status</string>
+
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_open">Open</string>
+
+    <string name="file_provider_authority_note">Internal file sharing</string>
+</resources>
