@@ -14,9 +14,9 @@ android {
         minSdk = 26                 // Android 8.0+
         targetSdk = 35
         // Raise both for every release. The updater compares versionName with the GitHub
-        // tag (v1.2.0), and Android refuses an APK whose versionCode is not higher.
-        versionCode = 9
-        versionName = "1.2.0"
+        // tag (v1.2.1), and Android refuses an APK whose versionCode is not higher.
+        versionCode = 10
+        versionName = "1.2.1"
 
         // Default GitHub repo used by the in-app updater. The user can also change it
         // inside the app (Settings -> Updates). Format: "owner/repo".
@@ -66,6 +66,7 @@ dependencies {
     implementation("com.fasterxml.jackson.core:jackson-databind:2.11.1") // Same version as the wrapper runtime.
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+    testImplementation("org.robolectric:robolectric:4.14.1") // Runs the database upgrade test without a phone.
     // GPL-3.0 Android wrapper for yt-dlp; experimental engine integration.
     implementation("io.github.junkfood02.youtubedl-android:library:0.18.1")
     implementation("io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1")

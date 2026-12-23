@@ -283,6 +283,8 @@ class DownloadService : Service() {
                         .addOption("-f", entity.engineSelector!!)
                         .addOption("-o", File(jobDir, "media.%(ext)s").absolutePath)
                         .addOption("--print", "after_move:filepath")
+                        // --print silences yt-dlp, so without these the progress callback never fires.
+                        .addOption("--progress").addOption("--newline")
                     if (entity.convertMp3) request.addOption("--extract-audio").addOption("--audio-format", "mp3")
                     else request.addOption("--merge-output-format", "mp4")
                     var lastReport = 0L

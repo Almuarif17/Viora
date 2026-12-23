@@ -1,7 +1,9 @@
-First public Viora release.
+What's new in Viora 1.2.1
 
-- New name, icon and home screen (previously SnapVault).
-- Checks for new versions each time the app opens and offers to install them.
-- Fixes updates being refused on Android 9, 10 and 13.
+- New home screen: search or paste a link in one box, with shortcuts to YouTube, TikTok, Facebook and Instagram.
+- Three new themes: Solar, Aurora and Ember.
+- Open the original page of a download, in Viora or in another app.
+- Cancel and retry downloads, and see how much has downloaded so far.
+- Choosing a format again soon after a lookup is faster.
 
-For 64-bit ARM phones on Android 8.0 or newer. If SnapVault is installed, uninstall it first: this version uses a new signing key. Uninstalling erases SnapVault's library list and settings.
+Your library and settings are kept when you update from Viora 1.1.0 or newer. For 64-bit ARM phones on Android 8.0 or newer.
