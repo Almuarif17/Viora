@@ -1,21 +1,47 @@
-# Viora — experimental Android media saver
+# Viora — Android media saver
 
-Viora 1.1.0 is the development rebrand of SnapVault. This is an experimental build; test downloads and updates on Android devices before treating it as a release.
+Viora aims to help users save media they own or are authorized to download. Availability and formats vary by source, post, network and platform restrictions. This is an experimental build, not a guarantee of universal downloads.
 
-## GitHub release setup
+Viora was previously called SnapVault and still uses the application ID `com.snapvault.app`.
 
-The release workflow `.github/workflows/android-release.yml` expects four private Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Keep the release key and credentials private; never commit them. Set them in repository Settings → Secrets and variables → Actions.
+## Install
 
-Each release needs a higher `versionCode` and a matching versionName and Git tag, e.g. version `1.1.1` and tag `v1.1.1`. Pushing a tag runs tests, builds an ARM64 APK and publishes a GitHub Release. The workflow and end-to-end updater must be verified on GitHub and Android. Updates cannot silently install: Android requires user approval. Release APKs must use the same signing key as the installed Viora app.
+Download the APK from the [latest release](https://github.com/Almuarif17/Viora/releases/latest). It needs a 64-bit ARM phone on Android 8.0 or newer.
 
-## Build
+**Coming from SnapVault:** Viora is signed with a new key, so Android will not install it over SnapVault. Uninstall SnapVault first. That erases its library list and settings.
 
-Use JDK 17, Android SDK 35 and the included Gradle wrapper. The release signing configuration uses environment variables `VIORA_KEYSTORE`, `VIORA_STORE_PASSWORD`, `VIORA_KEY_ALIAS` and `VIORA_KEY_PASSWORD`. Run `./gradlew :app:testDebugUnitTest :app:assembleRelease`. The sandbox build used an offline dependency workaround; a clean public-repository build has not been verified.
+## In-app updates
+
+The app checks this repository's latest GitHub Release each time it opens, and from **Settings → GitHub updates → Check for updates**. If the release version is higher it offers to download the APK, checks its package name, version and signing certificate, then hands it to Android's installer, which asks you to confirm.
+
+Viora 1.1.0 rejects updates on Android 9, 10 and 13 with "APK signing certificate does not match". On those phones, install 1.1.1 by hand once; later updates work in the app.
+
+## Publishing a release
+
+1. In `app/build.gradle.kts`, raise both `versionCode` and `versionName`.
+2. Write what changed in `RELEASE_NOTES.md`. The app shows this text in the update prompt.
+3. Commit, then push a matching tag, for example `git tag v1.1.2 && git push origin v1.1.2`.
+
+The [release workflow](.github/workflows/release-android.yml) tests, builds, signs and publishes the APK. It refuses to publish if the tag and version differ, or if the key is not the one Viora 1.1.0 was signed with, because Android would reject that update.
+
+Signing uses four secrets under **Settings → Secrets and variables → Actions**: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Never commit keystores or passwords. Back up the key privately: if it is lost, installed copies can no longer be updated.
+
+## Building locally
+
+Requires JDK 17 and Android SDK 35.
+
+```bash
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+`:app:assembleRelease` also needs `VIORA_KEYSTORE`, `VIORA_STORE_PASSWORD`, `VIORA_KEY_ALIAS` and `VIORA_KEY_PASSWORD` in the environment. An APK signed with a different key will not install over an existing copy.
 
 ## Current limitations
 
-Platform compatibility, individual format choices and actual playback depend on the source. Only download media you are authorized to save. Android device regression, update installation, accessibility shortcut, storage, Google login/cloud sync and richer native search are not complete or not yet verified. Third-party components and their notices are under `app/src/main/assets/licenses/`; review GPL-3.0 and all other license obligations and provide corresponding source as required before distribution.
+- TikTok and Facebook were reported working in SnapVault 1.0.6, and YouTube on an earlier build. Other sources and specific formats still need testing on phones.
+- Unit tests passing does not prove Android runtime behavior or device compatibility.
+- Google login and cloud sync, and richer native search, are not complete.
 
-## 1.1.0 build verification
+## Licensing
 
-The sandbox assembled an ARM64 APK and passed 13 JVM tests. The APK package, version, signing certificate, archive integrity, alignment and bundled engine hash were checked. The release lint stage was skipped because the offline sandbox lacked the lint dependency; a clean online build and GitHub workflow have not been tested. There was no connected Android device: installation, the redesigned screen, downloads, updater and migration have not been tested on-device. The first Viora build uses a new signing key and cannot update a differently signed SnapVault install in place. Back up app data before any uninstall. This is an experimental build, not a production-ready release.
+Third-party notices are in `app/src/main/assets/licenses/`. The app uses a GPL-3.0 yt-dlp Android wrapper; review GPL-3.0 and all other license obligations when distributing binaries.

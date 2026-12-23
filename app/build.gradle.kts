@@ -13,8 +13,10 @@ android {
         applicationId = "com.snapvault.app"
         minSdk = 26                 // Android 8.0+
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.1.0"
+        // Raise both for every release. The updater compares versionName with the GitHub
+        // tag (v1.1.1), and Android refuses an APK whose versionCode is not higher.
+        versionCode = 9
+        versionName = "1.1.1"
 
         // Default GitHub repo used by the in-app updater. The user can also change it
         // inside the app (Settings -> Updates). Format: "owner/repo".
@@ -32,6 +34,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("vioraRelease")
+            // The updater installs a single APK, and only ARM64 has been tested.
+            ndk { abiFilters += "arm64-v8a" }
+            // The keep rules do not cover the yt-dlp wrapper or Jackson, so test downloads
+            // on a phone before turning shrinking on.
             isMinifyEnabled = false
             isShrinkResources = false
         }

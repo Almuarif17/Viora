@@ -1,7 +1,7 @@
 name: Viora Android
 
-# Every push:  run the tests and build a release APK signed with a throwaway key (never published).
-# Tag v1.2.3:  sign with the real key, check the APK can update installed copies, and publish it.
+# Every push:  run the tests, then build, sign and check a release APK without publishing it.
+# Tag v1.2.3:  do the same, then publish the APK as a GitHub Release.
 on:
   push:
     branches: ["**"]
@@ -17,9 +17,9 @@ concurrency:
 
 env:
   APPLICATION_ID: com.snapvault.app
-  # Certificate of the SnapVault builds already installed on phones. Android only installs an
-  # update signed by the same key, so a release signed by any other key is refused below.
-  SIGNING_CERT_SHA256: 124e50ce5f9c0e82556fd64addf77f2d198f1e976780dad27c30c6fe8a5c8275
+  # Certificate of Viora 1.1.0, the first Viora build. Android only installs an update signed
+  # by the same key, so a release signed by any other key is refused below.
+  SIGNING_CERT_SHA256: 181eb8bf9bbb4be4cdd12b362c2d328b5c1944e94a52c55e9a98810d062e32ce
 
 jobs:
   build:
@@ -50,43 +50,58 @@ jobs:
           fi
 
       # Fails in seconds, before the build, when the key is missing or is the wrong one.
+      # Pull requests from forks cannot read secrets, so they get a throwaway key.
       - name: Load and check the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          # The original development keystore uses Android's standard debug values.
-          # Set these three secrets only if the keystore uses different ones.
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS || 'androiddebugkey' }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           KEYSTORE="$RUNNER_TEMP/release.keystore"
-          if [[ "$GITHUB_REF_TYPE" != tag ]]; then
-            ANDROID_KEYSTORE_PASSWORD=android ANDROID_KEY_ALIAS=androiddebugkey
-            keytool -genkeypair -keystore "$KEYSTORE" -storepass android -keypass android -alias androiddebugkey \
-              -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway CI key"
-          elif [[ -z "$KEYSTORE_BASE64" ]]; then
-            echo "::error::Add the ANDROID_KEYSTORE_BASE64 secret (Settings > Secrets and variables > Actions), then re-run this job."
+          MISSING=""
+          [[ -n "$KEYSTORE_BASE64" ]] || MISSING+=" ANDROID_KEYSTORE_BASE64"
+          [[ -n "$STORE_PASSWORD" ]] || MISSING+=" ANDROID_KEYSTORE_PASSWORD"
+          [[ -n "$KEY_ALIAS" ]] || MISSING+=" ANDROID_KEY_ALIAS"
+          [[ -n "$KEY_PASSWORD" ]] || MISSING+=" ANDROID_KEY_PASSWORD"
+          if [[ -z "$MISSING" ]]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$KEYSTORE"
+          elif [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            echo "::error::Missing Actions secrets:$MISSING. Add them under Settings > Secrets and variables > Actions, then re-run this job."
             exit 1
           else
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$KEYSTORE"
+            echo "::warning::Using a throwaway key. Missing Actions secrets:$MISSING"
+            STORE_PASSWORD=throwaway KEY_ALIAS=throwaway KEY_PASSWORD=throwaway
+            keytool -genkeypair -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Throwaway CI key"
           fi
           chmod 600 "$KEYSTORE"
-          keytool -exportcert -keystore "$KEYSTORE" -storepass:env ANDROID_KEYSTORE_PASSWORD \
-            -alias "$ANDROID_KEY_ALIAS" -file "$RUNNER_TEMP/release.cer"
+          export STORE_PASSWORD
+          keytool -exportcert -keystore "$KEYSTORE" -storepass:env STORE_PASSWORD \
+            -alias "$KEY_ALIAS" -file "$RUNNER_TEMP/release.cer"
           ACTUAL=$(sha256sum "$RUNNER_TEMP/release.cer" | cut -d' ' -f1)
-          if [[ "$GITHUB_REF_TYPE" == tag && "$ACTUAL" != "$SIGNING_CERT_SHA256" ]]; then
+          if [[ -z "$MISSING" && "$ACTUAL" != "$SIGNING_CERT_SHA256" ]]; then
             echo "::error::Wrong signing key: certificate is $ACTUAL, installed apps use $SIGNING_CERT_SHA256. Phones would reject this update."
             exit 1
           fi
-          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE" >> "$GITHUB_ENV"
-          echo "KEY_CERT_SHA256=$ACTUAL" >> "$GITHUB_ENV"
+          echo "Signing certificate SHA-256: $ACTUAL"
+          {
+            echo "KEY_CERT_SHA256=$ACTUAL"
+            echo "KEY_IS_THROWAWAY=${MISSING:+yes}"
+            echo "VIORA_KEYSTORE=$KEYSTORE"
+          } >> "$GITHUB_ENV"
 
       - name: Test and build
         env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEYSTORE_PASSWORD || 'android' }}
-          ANDROID_KEY_ALIAS: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEY_ALIAS || 'androiddebugkey' }}
-          ANDROID_KEY_PASSWORD: ${{ github.ref_type == 'tag' && secrets.ANDROID_KEY_PASSWORD || 'android' }}
-        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleRelease
+          VIORA_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          VIORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          VIORA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEY_IS_THROWAWAY" ]]; then
+            export VIORA_STORE_PASSWORD=throwaway VIORA_KEY_ALIAS=throwaway VIORA_KEY_PASSWORD=throwaway
+          fi
+          ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest :app:assembleRelease
 
       - name: Check the APK
         run: |

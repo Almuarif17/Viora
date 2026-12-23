@@ -22,19 +22,22 @@ object UpdateChecker {
         require(repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) { "Set a GitHub repository as owner/name" }
         val root = JSONObject(Http.fetchText("https://api.github.com/repos/$repo/releases/latest"))
         val version = root.getString("tag_name").removePrefix("v")
-        val actual = version.split('.').map { it.toIntOrNull() ?: return@withContext null }
-        val current = BuildConfig.VERSION_NAME.split('.').map { it.toIntOrNull() ?: 0 }
-        val newer = (0 until maxOf(actual.size, current.size)).firstNotNullOfOrNull { i ->
-            val cmp = actual.getOrElse(i) { 0 }.compareTo(current.getOrElse(i) { 0 })
-            if (cmp == 0) null else cmp > 0
-        } ?: false
-        if (!newer) return@withContext null
+        if (!isNewer(version, BuildConfig.VERSION_NAME)) return@withContext null
         val assets = root.getJSONArray("assets")
         val asset = (0 until assets.length()).map { assets.getJSONObject(it) }
             .firstOrNull { it.optString("name").endsWith(".apk", true) } ?: return@withContext null
         val url = asset.getString("browser_download_url")
         require(Uri.parse(url).let { it.scheme == "https" && it.host == "github.com" && it.path?.startsWith("/$repo/releases/download/") == true }) { "Unexpected release URL" }
         UpdateRelease(version, root.optString("body"), url)
+    }
+    /** A "-suffix" on the installed version is ignored, so 1.0.6-lab counts as 1.0.6. */
+    internal fun isNewer(release: String, installed: String): Boolean {
+        val actual = release.split('.').map { it.toIntOrNull() ?: return false }
+        val current = installed.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        return (0 until maxOf(actual.size, current.size)).firstNotNullOfOrNull { i ->
+            val cmp = actual.getOrElse(i) { 0 }.compareTo(current.getOrElse(i) { 0 })
+            if (cmp == 0) null else cmp > 0
+        } ?: false
     }
     suspend fun download(context: Context, release: UpdateRelease): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -51,8 +54,10 @@ object UpdateChecker {
                 } }
             }
             val pm = context.packageManager
+            // Android 9, 10 and 13 only read an APK file's certificate when GET_SIGNATURES is set,
+            // so asking for GET_SIGNING_CERTIFICATES alone would reject every update there.
             @Suppress("DEPRECATION")
-            val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+            val flags = PackageManager.GET_SIGNATURES or (if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else 0)
             val info = pm.getPackageArchiveInfo(temporary.absolutePath, flags) ?: error("Invalid APK")
             @Suppress("DEPRECATION")
             val installed = pm.getPackageInfo(context.packageName, flags)
