@@ -1,0 +1,6 @@
+<resources>
+    <color name="splash_bg">#070B14</color>
+    <color name="accent_cyan">#38E1FF</color>
+    <color name="accent_violet">#8B5CFF</color>
+    <color name="accent_magenta">#FF4FD8</color>
+</resources>

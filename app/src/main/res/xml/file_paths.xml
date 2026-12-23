@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Downloaded update APKs -->
+    <cache-path name="updates" path="updates/" />
+    <!-- Temporary download parts -->
+    <cache-path name="parts" path="downloads/" />
+    <external-path name="legacy_movies" path="Movies/SnapVault/" />
+    <external-path name="legacy_music" path="Music/SnapVault/" />
+    <external-path name="legacy_pictures" path="Pictures/SnapVault/" />
+    <!-- App-private files (legacy storage + sharing) -->
+    <files-path name="files" path="." />
+    <external-files-path name="external_files" path="." />
+</paths>
