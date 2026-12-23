@@ -56,7 +56,7 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setTheme(theme: String) {
-        if (theme in listOf("Midnight", "Violet", "Daylight")) context.settingsDataStore.edit { it[Keys.THEME] = theme }
+        if (theme in listOf("Midnight", "Violet", "Daylight", "Solar", "Aurora", "Ember")) context.settingsDataStore.edit { it[Keys.THEME] = theme }
     }
 
     suspend fun setGithubRepo(repo: String) {

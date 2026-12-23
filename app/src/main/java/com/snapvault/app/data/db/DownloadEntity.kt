@@ -21,6 +21,7 @@ data class DownloadEntity(
     val title: String,
     val sourceUrl: String,
     val sourceSite: String,
+    val originalPageUrl: String? = null,
     val kind: MediaKind,
     val status: DownloadStatus,
     val formatLabel: String,

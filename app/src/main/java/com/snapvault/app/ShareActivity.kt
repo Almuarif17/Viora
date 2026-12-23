@@ -77,7 +77,7 @@ private fun ShareContent(link: String?, close: () -> Unit) {
     }
     ModalBottomSheet(onDismissRequest = close, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Save with SnapVault", style = MaterialTheme.typography.headlineSmall)
+            Text("Save with Viora", style = MaterialTheme.typography.headlineSmall)
             when {
                 busy -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Finding available formats…") }
                 error != null -> {
@@ -103,7 +103,7 @@ private fun ShareContent(link: String?, close: () -> Unit) {
                                             try {
                                                 val ext = format.ext.replace(Regex("[^a-zA-Z0-9]"), "").take(5).ifBlank { "bin" }
                                                 val file = Format.sanitizeFileName(media.title) + "_" + System.currentTimeMillis() + "." + ext
-                                                val entry = DownloadEntity(title = media.title, sourceUrl = if (format.engineSelector != null) media.pageUrl else format.url, sourceSite = media.source,
+                                                val entry = DownloadEntity(title = media.title, sourceUrl = if (format.engineSelector != null) media.pageUrl else format.url, sourceSite = media.source, originalPageUrl = media.pageUrl,
                                                     kind = format.kind, status = DownloadStatus.QUEUED, formatLabel = format.label + if (format.kind == MediaKind.VIDEO && !format.hasAudio) " · no audio" else "",
                                                     fileName = file, isHls = format.isHls, requestHeaders = JSONObject(format.headers).toString(), engineSelector = format.engineSelector, convertMp3 = format.convertMp3)
                                                 val id = withContext(Dispatchers.IO) { app.container.recovery.await(); app.container.database.downloadDao().insert(entry) }

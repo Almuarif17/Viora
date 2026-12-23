@@ -97,6 +97,13 @@ class DownloadService : Service() {
                 val id = intent.getLongExtra(EXTRA_ID, -1)
                 controls[id] = Control.CANCELLED
                 YoutubeDL.destroyProcessById("snapvault-$id")
+                scope.launch {
+                    val row = dao().getById(id)
+                    if (row != null && row.status in setOf(DownloadStatus.PAUSED, DownloadStatus.FAILED)) {
+                        File(cacheDir, "downloads/$id.part").delete()
+                        dao().updateStatus(id, DownloadStatus.CANCELLED, null)
+                    }
+                }
             }
             ACTION_EXTRACT_AUDIO -> {
                 val id = intent.getLongExtra(EXTRA_ID, -1)
@@ -130,7 +137,7 @@ class DownloadService : Service() {
 
     private fun startingNotification(): Notification = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(android.R.drawable.stat_sys_download)
-        .setContentTitle("SnapVault")
+        .setContentTitle("Viora")
         .setContentText("Preparing download…")
         .setOngoing(true)
         .setOnlyAlertOnce(true)
@@ -142,6 +149,11 @@ class DownloadService : Service() {
         val dao = dao()
         val entity = dao.getById(id) ?: return
         if (entity.status == DownloadStatus.COMPLETED) return
+        if (controls[id] == Control.CANCELLED || controls[id] == Control.PAUSED) {
+            dao.updateStatus(id, if (controls[id] == Control.CANCELLED) DownloadStatus.CANCELLED else DownloadStatus.PAUSED, null)
+            controls.remove(id)
+            return
+        }
 
         currentId = id
         startForeground(NOTIFICATION_ID, buildNotification(entity, 0, -1, 0.0, downloading = true))
@@ -198,7 +210,7 @@ class DownloadService : Service() {
             }
 
             val written = if (entity.engineSelector != null) {
-                downloadWithYtDlp(id, entity, partFile, isPaused)
+                downloadWithYtDlp(id, entity, partFile, isPaused, onProgress)
             } else if (entity.isHls) {
                 engine.downloadHls(entity.sourceUrl, partFile, headers, onProgress, isPaused)
             } else {
@@ -254,7 +266,7 @@ class DownloadService : Service() {
     }
 
     /** Run yt-dlp against the original page; it handles separate streams and FFmpeg. */
-    private suspend fun downloadWithYtDlp(id: Long, entity: DownloadEntity, dest: File, isPaused: () -> Boolean): Long {
+    private suspend fun downloadWithYtDlp(id: Long, entity: DownloadEntity, dest: File, isPaused: () -> Boolean, onProgress: (Long, Long) -> Unit): Long {
         val jobDir = File(cacheDir, "engine/$id")
         jobDir.deleteRecursively()
         check(jobDir.mkdirs() || jobDir.isDirectory) { "Could not prepare download directory" }
@@ -273,7 +285,15 @@ class DownloadService : Service() {
                         .addOption("--print", "after_move:filepath")
                     if (entity.convertMp3) request.addOption("--extract-audio").addOption("--audio-format", "mp3")
                     else request.addOption("--merge-output-format", "mp4")
-                    return YoutubeDL.execute(request, "snapvault-$id")
+                    var lastReport = 0L
+                    return YoutubeDL.execute(request, "snapvault-$id") { _, _, _ ->
+                        val now = System.currentTimeMillis()
+                        if (now - lastReport > 700) {
+                            lastReport = now
+                            val bytes = jobDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                            onProgress(bytes, -1L) // total is not reliable across merge/conversion stages
+                        }
+                    }
                 }
                 val cached = EngineInfoCache.get(applicationContext, entity.sourceUrl)
                 val response = try {

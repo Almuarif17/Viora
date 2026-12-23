@@ -20,13 +20,18 @@ class YtDlpExtractor(private val context: Context) : MediaExtractor {
             .addOption("--ignore-config")
             .addOption("--socket-timeout", "20")
         val result = EngineGate.withEngine(context) {
-            request.addOption("--dump-json")
-            val response = YoutubeDL.execute(request)
-            val info = YoutubeDL.objectMapper.readValue(response.out, VideoInfo::class.java)
-            // Keep only a short-lived private copy: stream URLs expire, and the JSON may
-            // contain sensitive URLs. A failed cache write must not break extraction.
-            runCatching { EngineInfoCache.put(context, url, response.out) }
-            info
+            val cachedInfo = EngineInfoCache.get(context, url)?.let { cached ->
+                runCatching { YoutubeDL.objectMapper.readValue(cached.readText(), VideoInfo::class.java) }.getOrNull()
+                    ?.takeUnless { it.formats.isNullOrEmpty() }
+            }
+            if (cachedInfo != null) cachedInfo else {
+                request.addOption("--dump-json")
+                val response = YoutubeDL.execute(request)
+                val info = YoutubeDL.objectMapper.readValue(response.out, VideoInfo::class.java)
+                // Cache stays app-private, short lived, and falls back to a fresh extraction.
+                runCatching { EngineInfoCache.put(context, url, response.out) }
+                info
+            }
         }
         val formats = result.formats.orEmpty().mapNotNull { f ->
             val direct = f.url ?: return@mapNotNull null

@@ -14,9 +14,9 @@ android {
         minSdk = 26                 // Android 8.0+
         targetSdk = 35
         // Raise both for every release. The updater compares versionName with the GitHub
-        // tag (v1.1.1), and Android refuses an APK whose versionCode is not higher.
+        // tag (v1.2.0), and Android refuses an APK whose versionCode is not higher.
         versionCode = 9
-        versionName = "1.1.1"
+        versionName = "1.2.0"
 
         // Default GitHub repo used by the in-app updater. The user can also change it
         // inside the app (Settings -> Updates). Format: "owner/repo".
@@ -81,6 +81,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-core")
 
     // Media playback
     implementation("androidx.media3:media3-exoplayer:1.5.1")
