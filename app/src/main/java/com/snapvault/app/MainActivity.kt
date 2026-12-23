@@ -12,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -77,7 +78,7 @@ fun MainScreen(shared: String) {
     LaunchedEffect(settings.githubRepo) { repo = settings.githubRepo }
     LaunchedEffect(Unit) {
         val s = app.container.settings.settings.first()
-        if (s.autoCheckUpdates) {
+        if (s.autoCheckUpdates && s.githubRepo != "yourname/snapvault") {
             update = runCatching { UpdateChecker.check(s.githubRepo) }.getOrNull()
         }
     }
@@ -91,6 +92,9 @@ fun MainScreen(shared: String) {
             finally { busy = false }
         }
     }
+    val shimmer = rememberInfiniteTransition(label = "ambient")
+    val drift by shimmer.animateFloat(initialValue = 0.18f, targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(tween(6500, easing = LinearEasing), RepeatMode.Reverse), label = "drift")
     Scaffold(bottomBar = {
         NavigationBar {
             listOf("Discover", "Library", "Browser", "Settings").forEachIndexed { i, label ->
@@ -98,12 +102,13 @@ fun MainScreen(shared: String) {
             }
         }
     }) { padding ->
-        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding)) {
+        Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary.copy(alpha = drift * 0.12f), MaterialTheme.colorScheme.background))).padding(padding)) {
             when (tab) {
                 0 -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text("SNAPVAULT  /  PERSONAL", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
-                    Text("Keep what\nmatters.", style = MaterialTheme.typography.displaySmall)
+                    Text("VIORA  /  YOUR MEDIA SPACE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
+                    Text("Save the moment.\nKeep the magic.", style = MaterialTheme.typography.displaySmall)
                     Text("Your quiet space for media. No ads.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("QUICK SEARCH", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     OutlinedTextField(search, { search = it }, label = { Text("Search YouTube") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(18.dp))
                     OutlinedButton(onClick = {
                         if (search.isNotBlank()) {
@@ -112,6 +117,8 @@ fun MainScreen(shared: String) {
                         }
                     }, modifier = Modifier.fillMaxWidth()) { Text("Search on YouTube  ↗") }
                     Text("Search opens YouTube or your browser, where your existing sign-in can be used.", style = MaterialTheme.typography.bodySmall)
+                    HorizontalDivider()
+                    Text("SAVE A LINK", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                     OutlinedTextField(url, { url = it }, label = { Text("Paste a link") }, modifier = Modifier.fillMaxWidth(), maxLines = 3, shape = RoundedCornerShape(18.dp))
                     Button(onClick = { findMedia() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(54.dp)) { Text(if (busy) "Finding media…" else "Find downloadable media") }
                     Text("Availability depends on the source. Private, protected and DRM media may not be available. Only save content you have permission to download.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -185,7 +192,7 @@ fun MainScreen(shared: String) {
                     }
                     HorizontalDivider()
                     Text("Floating shortcut", style = MaterialTheme.typography.titleMedium)
-                    Text("Optional accessibility shortcut. It opens SnapVault; it cannot automatically read a video link.")
+                    Text("Optional accessibility shortcut. It opens Viora; it cannot automatically read a video link.")
                     OutlinedButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) { Text("Open accessibility settings") }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("Wi-Fi only"); Switch(checked = settings.wifiOnly, onCheckedChange = { scope.launch { app.container.settings.setWifiOnly(it) } }) }
                     HorizontalDivider()
@@ -211,7 +218,7 @@ fun MainScreen(shared: String) {
             }
         }
     }
-    message?.let { msg -> AlertDialog(onDismissRequest = { message = null }, title = { Text("SnapVault") }, text = { Text(msg) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }) }
+    message?.let { msg -> AlertDialog(onDismissRequest = { message = null }, title = { Text("Viora") }, text = { Text(msg) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } }) }
     update?.let { release -> AlertDialog(onDismissRequest = { update = null }, title = { Text("Update ${release.version} available") }, text = { Text(release.notes.take(1200).ifBlank { "A newer release is available." }) }, confirmButton = {
         TextButton(enabled = !busy, onClick = { scope.launch { busy = true; try { val f = updateFile ?: UpdateChecker.download(ctx, release).also { updateFile = it }; UpdateChecker.install(ctx, f) } catch (e: Exception) { message = e.message ?: "Update failed" }; busy = false } }) { Text(if (busy) "Downloading…" else if (updateFile != null) "Install update" else "Download & install") }
     }, dismissButton = { TextButton(onClick = { update = null; updateFile = null }) { Text("Later") } }) }

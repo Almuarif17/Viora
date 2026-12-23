@@ -1,56 +1,21 @@
-# Viora — Android media saver
+# Viora — experimental Android media saver
 
-Viora aims to help users save media they own or are authorized to download. Availability and formats vary by source, post, network and platform restrictions. It is not a finished release or a guarantee of universal downloads.
+Viora 1.1.0 is the development rebrand of SnapVault. This is an experimental build; test downloads and updates on Android devices before treating it as a release.
 
-> **Status:** Viora is the new name for SnapVault. The code is the SnapVault 1.0.6 validation-lab baseline plus working GitHub updates. The rebrand, new logo and UI redesign are planned, not done: the app still shows as SnapVault and uses application ID `com.snapvault.app`.
+## GitHub release setup
 
-## Requirements and known limits
+The release workflow `.github/workflows/android-release.yml` expects four private Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Keep the release key and credentials private; never commit them. Set them in repository Settings → Secrets and variables → Actions.
 
-- Android 8.0+ (API 26). Releases are ARM64 only.
-- TikTok and Facebook were reported working in the 1.0.6 test, and YouTube on an earlier build. Other sources, specific formats and repeated regression tests are still needed.
-- Unit tests passing does not prove Android runtime behavior or device compatibility.
+Each release needs a higher `versionCode` and a matching versionName and Git tag, e.g. version `1.1.1` and tag `v1.1.1`. Pushing a tag runs tests, builds an ARM64 APK and publishes a GitHub Release. The workflow and end-to-end updater must be verified on GitHub and Android. Updates cannot silently install: Android requires user approval. Release APKs must use the same signing key as the installed Viora app.
 
-## In-app updates
+## Build
 
-The app checks this repository's latest GitHub Release each time it opens, and from **Settings → GitHub updates → Check for updates**. If the release version is higher it offers to download the APK, then hands it to Android's installer, which asks you to confirm.
+Use JDK 17, Android SDK 35 and the included Gradle wrapper. The release signing configuration uses environment variables `VIORA_KEYSTORE`, `VIORA_STORE_PASSWORD`, `VIORA_KEY_ALIAS` and `VIORA_KEY_PASSWORD`. Run `./gradlew :app:testDebugUnitTest :app:assembleRelease`. The sandbox build used an offline dependency workaround; a clean public-repository build has not been verified.
 
-SnapVault 1.0.6 and older do not know this address. In those, open **Settings → GitHub updates**, enter `Almuarif17/Viora`, tap **Save repository**, then **Check for updates**. This is needed once.
+## Current limitations
 
-## Publishing a release
+Platform compatibility, individual format choices and actual playback depend on the source. Only download media you are authorized to save. Android device regression, update installation, accessibility shortcut, storage, Google login/cloud sync and richer native search are not complete or not yet verified. Third-party components and their notices are under `app/src/main/assets/licenses/`; review GPL-3.0 and all other license obligations and provide corresponding source as required before distribution.
 
-One-time setup: add the signing key as a repository secret under **Settings → Secrets and variables → Actions**.
+## 1.1.0 build verification
 
-| Secret | Value |
-| --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | The original `snapvault-debug.keystore`, base64-encoded |
-| `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` | Only needed if the keystore does not use Android's standard debug values |
-
-For each release:
-
-1. In `app/build.gradle.kts`, raise both `versionCode` and `versionName`.
-2. Write what changed in `RELEASE_NOTES.md`. The app shows this text in the update prompt.
-3. Commit, then push a matching tag, for example `git tag v1.0.8 && git push origin v1.0.8`.
-
-The [release workflow](.github/workflows/release-android.yml) tests, builds, signs and publishes the APK. It refuses to publish if the tag and version differ, or if the key is not the one used by installed copies (certificate SHA-256 `124e50ce…c8275`), because Android would reject that update.
-
-Never commit keystores or passwords. Back up the key privately: if it is lost, installed copies can no longer be updated and must be uninstalled first, which erases app data.
-
-## Building locally
-
-Requires JDK 17 and Android SDK 35.
-
-```bash
-./gradlew :app:testDebugUnitTest :app:assembleRelease
-```
-
-This gives an unsigned release APK. `:app:assembleDebug` needs a debug key at `keystore/snapvault-debug.keystore`, which is not included; a debug APK made with a different key will not install over an existing copy.
-
-## Licensing
-
-The app uses an experimental yt-dlp Android integration (GPL-3.0) and bundles yt-dlp 2026.12.12. Notices are in `app/src/main/assets/licenses/`. Review GPL-3.0 and all other dependency and distribution obligations when distributing binaries.
-
-## Next development work
-
-- Rebrand the app as Viora, design a matching logo and reorganize the interface.
-- Continue device testing of downloads, sound, MP3, progress, storage, cancellation and format accuracy across supported sources.
-- Search, account/sync, share-sheet workflow and floating recognition are not established as complete.
+The sandbox assembled an ARM64 APK and passed 13 JVM tests. The APK package, version, signing certificate, archive integrity, alignment and bundled engine hash were checked. The release lint stage was skipped because the offline sandbox lacked the lint dependency; a clean online build and GitHub workflow have not been tested. There was no connected Android device: installation, the redesigned screen, downloads, updater and migration have not been tested on-device. The first Viora build uses a new signing key and cannot update a differently signed SnapVault install in place. Back up app data before any uninstall. This is an experimental build, not a production-ready release.

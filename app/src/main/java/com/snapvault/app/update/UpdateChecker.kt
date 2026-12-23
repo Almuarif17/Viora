@@ -2,6 +2,9 @@ package com.snapvault.app.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.PackageInfo
+import android.os.Build
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -19,22 +22,19 @@ object UpdateChecker {
         require(repo.matches(Regex("[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+"))) { "Set a GitHub repository as owner/name" }
         val root = JSONObject(Http.fetchText("https://api.github.com/repos/$repo/releases/latest"))
         val version = root.getString("tag_name").removePrefix("v")
-        if (!isNewer(version, BuildConfig.VERSION_NAME)) return@withContext null
+        val actual = version.split('.').map { it.toIntOrNull() ?: return@withContext null }
+        val current = BuildConfig.VERSION_NAME.split('.').map { it.toIntOrNull() ?: 0 }
+        val newer = (0 until maxOf(actual.size, current.size)).firstNotNullOfOrNull { i ->
+            val cmp = actual.getOrElse(i) { 0 }.compareTo(current.getOrElse(i) { 0 })
+            if (cmp == 0) null else cmp > 0
+        } ?: false
+        if (!newer) return@withContext null
         val assets = root.getJSONArray("assets")
         val asset = (0 until assets.length()).map { assets.getJSONObject(it) }
             .firstOrNull { it.optString("name").endsWith(".apk", true) } ?: return@withContext null
         val url = asset.getString("browser_download_url")
         require(Uri.parse(url).let { it.scheme == "https" && it.host == "github.com" && it.path?.startsWith("/$repo/releases/download/") == true }) { "Unexpected release URL" }
         UpdateRelease(version, root.optString("body"), url)
-    }
-    /** A "-suffix" on the installed version is ignored, so 1.0.6-lab counts as 1.0.6. */
-    internal fun isNewer(release: String, installed: String): Boolean {
-        val actual = release.split('.').map { it.toIntOrNull() ?: return false }
-        val current = installed.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
-        return (0 until maxOf(actual.size, current.size)).firstNotNullOfOrNull { i ->
-            val cmp = actual.getOrElse(i) { 0 }.compareTo(current.getOrElse(i) { 0 })
-            if (cmp == 0) null else cmp > 0
-        } ?: false
     }
     suspend fun download(context: Context, release: UpdateRelease): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
@@ -50,8 +50,21 @@ object UpdateChecker {
                     while (true) { val n = input.read(buf); if (n < 0) break; count += n; require(count <= 300L * 1024 * 1024); out.write(buf, 0, n) }
                 } }
             }
-            val info = context.packageManager.getPackageArchiveInfo(temporary.absolutePath, 0)
-            require(info?.packageName == context.packageName) { "APK package name does not match" }
+            val pm = context.packageManager
+            @Suppress("DEPRECATION")
+            val flags = if (Build.VERSION.SDK_INT >= 28) PackageManager.GET_SIGNING_CERTIFICATES else PackageManager.GET_SIGNATURES
+            val info = pm.getPackageArchiveInfo(temporary.absolutePath, flags) ?: error("Invalid APK")
+            @Suppress("DEPRECATION")
+            val installed = pm.getPackageInfo(context.packageName, flags)
+            require(info.packageName == context.packageName) { "APK package name does not match" }
+            fun versionCode(p: PackageInfo): Long = if (Build.VERSION.SDK_INT >= 28) p.longVersionCode else @Suppress("DEPRECATION") p.versionCode.toLong()
+            fun certs(p: PackageInfo): Set<String> {
+                @Suppress("DEPRECATION")
+                val signatures = if (Build.VERSION.SDK_INT >= 28) p.signingInfo?.apkContentsSigners else p.signatures
+                return signatures?.map { it.toCharsString() }?.toSet() ?: emptySet()
+            }
+            require(versionCode(info) > versionCode(installed)) { "APK is not newer than installed version" }
+            require(certs(info).isNotEmpty() && certs(info) == certs(installed)) { "APK signing certificate does not match" }
             if (file.exists()) file.delete()
             check(temporary.renameTo(file)) { "Could not save update" }
             file

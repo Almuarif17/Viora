@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">SnapVault</string>
+    <string name="app_name">Viora</string>
     <string name="app_tagline">Your media. Beautifully organized.</string>
 
-    <string name="accessibility_label">SnapVault bubble</string>
-    <string name="accessibility_description">SnapVault shows an optional floating shortcut over other apps. Tap it to open SnapVault and paste a shared link. This shortcut does not read screen content or automatically detect videos.</string>
+    <string name="accessibility_label">Viora bubble</string>
+    <string name="accessibility_description">Viora shows an optional floating shortcut over other apps. Tap it to open Viora and paste a shared link. This shortcut does not read screen content or automatically detect videos.</string>
 
     <string name="channel_downloads">Downloads</string>
     <string name="channel_downloads_desc">Download progress and status</string>

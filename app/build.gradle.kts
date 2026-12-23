@@ -5,10 +5,6 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
-// Release signing comes from the environment (see .github/workflows/release-android.yml),
-// so the key never has to live in this repository. Unset = unsigned release build.
-val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
-
 android {
     namespace = "com.snapvault.app"
     compileSdk = 35
@@ -17,10 +13,8 @@ android {
         applicationId = "com.snapvault.app"
         minSdk = 26                 // Android 8.0+
         targetSdk = 35
-        // Raise both for every release. The updater compares versionName with the GitHub
-        // tag (v1.0.7), and Android refuses an APK whose versionCode is not higher.
         versionCode = 8
-        versionName = "1.0.7"
+        versionName = "1.1.0"
 
         // Default GitHub repo used by the in-app updater. The user can also change it
         // inside the app (Settings -> Updates). Format: "owner/repo".
@@ -28,44 +22,18 @@ android {
     }
 
     signingConfigs {
-        // Fixed debug key so every build installs over the previous one and user
-        // settings survive updates.
-        getByName("debug") {
-            storeFile = rootProject.file("keystore/snapvault-debug.keystore")
-            storePassword = "android"
-            keyAlias = "androiddebugkey"
-            keyPassword = "android"
-            enableV1Signing = true
-            enableV2Signing = true
-        }
-        if (releaseKeystorePath != null) {
-            create("release") {
-                storeFile = file(releaseKeystorePath)
-                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
-                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
-                enableV1Signing = true
-                enableV2Signing = true
-            }
+        create("vioraRelease") {
+            storeFile = System.getenv("VIORA_KEYSTORE")?.let { file(it) }
+            storePassword = System.getenv("VIORA_STORE_PASSWORD")
+            keyAlias = System.getenv("VIORA_KEY_ALIAS")
+            keyPassword = System.getenv("VIORA_KEY_PASSWORD")
         }
     }
-
     buildTypes {
-        debug {
-            signingConfig = signingConfigs.getByName("debug")
-        }
         release {
-            signingConfig = signingConfigs.findByName("release")
-            // The updater installs a single APK, and only ARM64 has been tested.
-            ndk { abiFilters += "arm64-v8a" }
-            // Every build tested so far was unshrunk. The keep rules do not cover the yt-dlp
-            // wrapper or Jackson, so test downloads on a phone before turning this on.
+            signingConfig = signingConfigs.getByName("vioraRelease")
             isMinifyEnabled = false
             isShrinkResources = false
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
         }
     }
 
