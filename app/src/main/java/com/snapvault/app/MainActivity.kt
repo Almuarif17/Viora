@@ -77,7 +77,7 @@ fun MainScreen(shared: String) {
     LaunchedEffect(settings.githubRepo) { repo = settings.githubRepo }
     LaunchedEffect(Unit) {
         val s = app.container.settings.settings.first()
-        if (s.autoCheckUpdates && s.githubRepo != "yourname/snapvault") {
+        if (s.autoCheckUpdates) {
             update = runCatching { UpdateChecker.check(s.githubRepo) }.getOrNull()
         }
     }

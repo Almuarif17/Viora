@@ -43,7 +43,8 @@ class SettingsRepository(private val context: Context) {
 
     val settings: Flow<Settings> = context.settingsDataStore.data.map { prefs ->
         Settings(
-            githubRepo = prefs[Keys.GITHUB_REPO] ?: BuildConfig.GITHUB_REPO,
+            // Builds up to 1.0.6 could save their "yourname/snapvault" placeholder.
+            githubRepo = prefs[Keys.GITHUB_REPO]?.takeUnless { it == "yourname/snapvault" } ?: BuildConfig.GITHUB_REPO,
             theme = prefs[Keys.THEME] ?: "Midnight",
             downloadThreads = prefs[Keys.THREADS] ?: 4,
             wifiOnly = prefs[Keys.WIFI_ONLY] ?: false,

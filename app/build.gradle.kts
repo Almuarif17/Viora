@@ -5,6 +5,10 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// Release signing comes from the environment (see .github/workflows/release-android.yml),
+// so the key never has to live in this repository. Unset = unsigned release build.
+val releaseKeystorePath: String? = System.getenv("ANDROID_KEYSTORE_PATH")
+
 android {
     namespace = "com.snapvault.app"
     compileSdk = 35
@@ -13,18 +17,19 @@ android {
         applicationId = "com.snapvault.app"
         minSdk = 26                 // Android 8.0+
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.0.6-validation-lab"
+        // Raise both for every release. The updater compares versionName with the GitHub
+        // tag (v1.0.7), and Android refuses an APK whose versionCode is not higher.
+        versionCode = 8
+        versionName = "1.0.7"
 
         // Default GitHub repo used by the in-app updater. The user can also change it
         // inside the app (Settings -> Updates). Format: "owner/repo".
-        buildConfigField("String", "GITHUB_REPO", "\"yourname/snapvault\"")
+        buildConfigField("String", "GITHUB_REPO", "\"Almuarif17/Viora\"")
     }
 
     signingConfigs {
         // Fixed debug key so every build installs over the previous one and user
-        // settings survive updates. For release, replace with your own keystore
-        // (see README -> "Signing the release APK").
+        // settings survive updates.
         getByName("debug") {
             storeFile = rootProject.file("keystore/snapvault-debug.keystore")
             storePassword = "android"
@@ -33,6 +38,16 @@ android {
             enableV1Signing = true
             enableV2Signing = true
         }
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+                enableV1Signing = true
+                enableV2Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -40,9 +55,13 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
-            // Release signing must use a private owner-controlled key; do not use debug signing.
-            isMinifyEnabled = true
-            isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
+            // The updater installs a single APK, and only ARM64 has been tested.
+            ndk { abiFilters += "arm64-v8a" }
+            // Every build tested so far was unshrunk. The keep rules do not cover the yt-dlp
+            // wrapper or Jackson, so test downloads on a phone before turning this on.
+            isMinifyEnabled = false
+            isShrinkResources = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
